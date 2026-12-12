@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
   """Eventos de startup e shutdown da aplicação."""
-  logger.info("DiffGuard API iniciando (worker_backend=%s)", config.env.worker_backend)
+  logger.info("DiffGuard API iniciando (worker_backend=celery)")
 
   # TODO: Inicializações de startup podem ser adicionadas aqui.
   # Exemplos:

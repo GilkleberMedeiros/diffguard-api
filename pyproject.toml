@@ -17,6 +17,7 @@ dependencies = [
     "simhash>=2.1.2",
     "langchain-chroma>=1.1.0",
     "chroma>=0.2.0",
+    "celery[redis]>=5.7.0",
 ]
 
 [project.optional-dependencies]

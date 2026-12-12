@@ -42,8 +42,8 @@ class EnvSettings(BaseSettings):
   task_ttl_seconds: int = Field(default=3600, gt=0, description="TTL das tarefas na memória (s)")
 
   # ── Worker ────────────────────────────────────────────────────────────── #
-  worker_backend: str = Field(default="background", description="Backend de tarefas (background | celery)")
-  celery_broker_url: str | None = Field(default=None, description="URL do broker Celery")
+  celery_broker_url: str | None = Field(default="redis://localhost:6379/0", description="URL do broker Celery")
+  celery_result_backend: str | None = Field(default="redis://localhost:6379/1", description="Backend de resultados Celery")
 
   # ── Aplicação ─────────────────────────────────────────────────────────── #
   log_level: str = Field(default="INFO", description="Nível de log (DEBUG | INFO | WARNING | ERROR)")

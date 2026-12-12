@@ -14,6 +14,7 @@ Uso:
   config.env.llm_model
   config.max_document_size_bytes
 """
+from celery import Celery
 
 from app.env import EnvSettings, env_settings
 
@@ -46,9 +47,6 @@ class _Config:
   # ── Provedores de LLM suportados ─────────────────────────────────────── #
   SUPPORTED_LLM_PROVIDERS: frozenset[str] = frozenset({"openai", "google", "ollama"})
 
-  # ── Backends de worker suportados ────────────────────────────────────── #
-  SUPPORTED_WORKER_BACKENDS: frozenset[str] = frozenset({"background", "celery"})
-
   # ── Tipos MIME aceitos para upload de documentos ──────────────────────── #
   SUPPORTED_MIME_TYPES: frozenset[str] = frozenset(
     {
@@ -72,3 +70,10 @@ class _Config:
 
 # Singleton — importar `config` onde precisar de configurações
 config = _Config()
+
+celery_app = Celery(
+  "diffguard-worker", 
+  broker=config.env.celery_broker_url,
+  backend=config.env.celery_result_backend,
+  include=["app.tasks.tasks"],
+)

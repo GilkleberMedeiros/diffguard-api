@@ -75,5 +75,7 @@ celery_app = Celery(
   "diffguard-worker", 
   broker=config.env.celery_broker_url,
   backend=config.env.celery_result_backend,
+  soft_time_limit=config.env.background_job_tte,
+  time_limit=config.env.background_job_tte + (5 * 60),  # 5 minutos de tolerância para cleanup
   include=["app.tasks.tasks"],
 )

@@ -5,6 +5,8 @@ Carrega e valida as variáveis de ambiente do arquivo .env.
 Apenas leitura — sem lógica de negócio.
 """
 
+from curses.ascii import FF
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -44,6 +46,7 @@ class EnvSettings(BaseSettings):
   # ── Worker ────────────────────────────────────────────────────────────── #
   celery_broker_url: str | None = Field(default="redis://localhost:6379/0", description="URL do broker Celery")
   celery_result_backend: str | None = Field(default="redis://localhost:6379/1", description="Backend de resultados Celery")
+  background_job_tte: int = Field(default=2 * 60 * 60, gt=0, description="Tempo limite de execução de tarefas em background (s)")  
 
   # ── Aplicação ─────────────────────────────────────────────────────────── #
   log_level: str = Field(default="INFO", description="Nível de log (DEBUG | INFO | WARNING | ERROR)")

@@ -16,20 +16,20 @@ from pydantic import BaseModel, Field
 class TaskStatus(str, Enum):
   """Ciclo de vida de uma tarefa de análise."""
 
-  PENDING = "pending"
+  PENDING = "PENDING"
   """Tarefa criada, aguardando despacho para o worker."""
 
-  RUNNING = "running"
-  """Tarefa em execução no worker."""
+  STARTED = "STARTED"
+  """Tarefa iniciou execução no worker."""
 
-  COMPLETED = "completed"
+  RETRY = "RETRY"
+  """Tarefa falhou, mas será reexecutada."""
+
+  FAILURE = "FAILURE"
+  """Tarefa falhou. Verificar erro."""
+
+  SUCCESS = "SUCCESS"
   """Tarefa concluída com sucesso. Resultados disponíveis."""
-
-  FAILED = "failed"
-  """Tarefa encerrada com erro. Ver campo 'error'."""
-
-  CANCELLED = "cancelled"
-  """Tarefa cancelada pelo cliente."""
 
 
 class Severity(str, Enum):

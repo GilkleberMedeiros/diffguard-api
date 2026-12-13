@@ -6,8 +6,9 @@ Endpoints de análise:
   GET    /analysis/{task_id} — consulta status/resultado
   DELETE /analysis/{task_id} — cancela tarefa
 """
+from datetime import datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.schemas.request import AnalysisRequest
 from app.schemas.response import (
@@ -16,6 +17,7 @@ from app.schemas.response import (
   TaskStatus,
 )
 from app.tasks.manager import TaskManager, get_task_manager
+from app.tasks.tasks import run_contradiction_analysis
 
 router = APIRouter(prefix="/analysis", tags=["Análise"])
 
@@ -34,29 +36,29 @@ router = APIRouter(prefix="/analysis", tags=["Análise"])
 async def create_analysis(
   request: Request,
   body: AnalysisRequest,
-  background_tasks: BackgroundTasks,
-  task_manager: TaskManager = Depends(get_task_manager),
 ) -> TaskCreatedResponse:
-  record = await task_manager.create(body)
-
-  # ------------------------------------------------------------------ #
-  # TODO: despache a tarefa de background aqui.                         #
-  #                                                                     #
-  # Opção A — FastAPI BackgroundTasks (sem dependências extras):        #
-  #   from app.tasks.runner import run_analysis                         #
-  #   background_tasks.add_task(run_analysis, record.task_id, body)    #
-  #                                                                     #
-  # Opção B — Celery:                                                   #
-  #   from app.tasks.runner import run_analysis_task                   #
-  #   run_analysis_task.delay(record.task_id, body.model_dump())       #
-  # ------------------------------------------------------------------ #
-
   base_url = str(request.base_url).rstrip("/")
+
+  if "contradiction" not in body.modules:
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST,
+      detail={
+        "code": "MODULE_NOT_SUPPORTED",
+        "message": "Atualmente, apenas o módulo 'contradiction' é suportado.",
+      },
+    )
+
+  task = run_contradiction_analysis.delay(
+    original_document=body.base_document,
+    revised_document=body.revised_document,
+    language=body.language,
+  )
+
   return TaskCreatedResponse(
-    task_id=record.task_id,
-    status=record.status,
-    created_at=record.created_at,
-    poll_url=f"{base_url}/analysis/{record.task_id}",
+    task_id=task.id,
+    status=task.status,
+    created_at=datetime.now(),
+    poll_url=f"{base_url}/analysis/{task.id}",
   )
 
 

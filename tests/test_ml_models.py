@@ -172,3 +172,133 @@ class TestMLModelsService:
         else MLModelsService.main_llm_model.fget()
       )
     ) == "gpt-4o"
+
+  @patch("app.services.ml_models.GoogleGenerativeAIEmbeddings")
+  def test_load_embedding_model_google(self, mock_google_embeddings):
+    """Testa carregamento direto do modelo de embeddings Google GenAI."""
+    mock_instance = MagicMock()
+    mock_google_embeddings.return_value = mock_instance
+
+    result = MLModelsService._load_embedding_model_google(
+      model="models/embedding-001",
+      api_key="fake-google-key",
+    )
+
+    mock_google_embeddings.assert_called_once_with(
+      model="models/embedding-001",
+      api_key="fake-google-key",
+    )
+    assert result == mock_instance
+
+  @patch("app.services.ml_models.OpenAIEmbeddings")
+  def test_load_embedding_model_openai(self, mock_openai_embeddings):
+    """Testa carregamento direto do modelo de embeddings OpenAI."""
+    mock_instance = MagicMock()
+    mock_openai_embeddings.return_value = mock_instance
+
+    result = MLModelsService._load_embedding_model_openai(
+      model="text-embedding-3-small",
+      api_key="sk-test",
+    )
+
+    mock_openai_embeddings.assert_called_once_with(
+      model="text-embedding-3-small",
+      api_key="sk-test",
+    )
+    assert result == mock_instance
+
+  @patch("app.services.ml_models.OllamaEmbeddings")
+  def test_load_embedding_model_ollama(self, mock_ollama_embeddings):
+    """Testa carregamento direto do modelo de embeddings Ollama (removendo api_key)."""
+    mock_instance = MagicMock()
+    mock_ollama_embeddings.return_value = mock_instance
+
+    result = MLModelsService._load_embedding_model_ollama(
+      model="nomic-embed-text",
+      api_key="fake-api-key",
+    )
+
+    mock_ollama_embeddings.assert_called_once_with(model="nomic-embed-text")
+    assert result == mock_instance
+
+  @patch("app.services.ml_models.config")
+  @patch.object(MLModelsService, "_load_embedding_model_google")
+  def test_get_main_embeddings_model_google(self, mock_load_google, mock_config):
+    """Testa get_main_embeddings_model quando provider é google."""
+    mock_config.env.embedding_provider = "google"
+    mock_config.env.embedding_model = "models/embedding-001"
+    mock_config.env.embedding_api_key = "test-google-key"
+
+    mock_embedding_instance = MagicMock()
+    mock_load_google.return_value = mock_embedding_instance
+
+    result = MLModelsService.get_main_embeddings_model()
+
+    mock_load_google.assert_called_once_with(
+      "models/embedding-001",
+      api_key="test-google-key",
+    )
+    assert result == mock_embedding_instance
+
+  @patch("app.services.ml_models.config")
+  @patch.object(MLModelsService, "_load_embedding_model_openai")
+  def test_get_main_embeddings_model_openai(self, mock_load_openai, mock_config):
+    """Testa get_main_embeddings_model quando provider é openai."""
+    mock_config.env.embedding_provider = "openai"
+    mock_config.env.embedding_model = "text-embedding-3-large"
+    mock_config.env.embedding_api_key = "test-openai-key"
+
+    mock_embedding_instance = MagicMock()
+    mock_load_openai.return_value = mock_embedding_instance
+
+    result = MLModelsService.get_main_embeddings_model()
+
+    mock_load_openai.assert_called_once_with(
+      "text-embedding-3-large",
+      api_key="test-openai-key",
+    )
+    assert result == mock_embedding_instance
+
+  @patch("app.services.ml_models.config")
+  @patch.object(MLModelsService, "_load_embedding_model_ollama")
+  def test_get_main_embeddings_model_ollama(self, mock_load_ollama, mock_config):
+    """Testa get_main_embeddings_model quando provider é ollama."""
+    mock_config.env.embedding_provider = "ollama"
+    mock_config.env.embedding_model = "nomic-embed-text"
+    mock_config.env.embedding_api_key = None
+
+    mock_embedding_instance = MagicMock()
+    mock_load_ollama.return_value = mock_embedding_instance
+
+    result = MLModelsService.get_main_embeddings_model()
+
+    mock_load_ollama.assert_called_once_with(
+      "nomic-embed-text",
+      api_key=None,
+    )
+    assert result == mock_embedding_instance
+
+  @patch("app.services.ml_models.config")
+  def test_get_main_embeddings_model_unsupported_provider(self, mock_config):
+    """Testa get_main_embeddings_model quando o provedor não é suportado."""
+    mock_config.env.embedding_provider = "unsupported_provider"
+    mock_config.env.embedding_model = "custom-embedding"
+    mock_config.env.embedding_api_key = None
+
+    with pytest.raises(AttributeError):
+      MLModelsService.get_main_embeddings_model()
+
+  @patch("app.services.ml_models.config")
+  def test_main_embedding_model_property(self, mock_config):
+    """Testa o acesso à propriedade main_embedding_model."""
+    mock_config.env.embedding_model = "text-embedding-3-small"
+    instance = MLModelsService()
+    assert (
+      MLModelsService.main_embedding_model()
+      if callable(MLModelsService.main_embedding_model)
+      else (
+        instance.main_embedding_model()
+        if callable(instance.main_embedding_model)
+        else MLModelsService.main_embedding_model.fget()
+      )
+    ) == "text-embedding-3-small"
